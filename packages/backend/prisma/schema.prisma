@@ -1,0 +1,117 @@
+// Prisma schema for Excellently Running App
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("user")
+  sales        Sale[]
+  auditLogs    AuditLog[]
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  name      String
+  email     String?  @unique
+  phone     String?
+  products  Product[]
+  sales     Sale[]
+  secrets   ClientSecret[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  client      Client   @relation(fields: [clientId], references: [id])
+  clientId    String
+  name        String
+  description String?
+  priceCents  Int
+  sku         String   @unique
+  saleItems   SaleItem[]
+}
+
+model Sale {
+  id          String     @id @default(cuid())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  client      Client     @relation(fields: [clientId], references: [id])
+  clientId    String
+  user        User       @relation(fields: [userId], references: [id])
+  userId      String
+  totalCents  Int
+  status      String     @default("completed")
+  items       SaleItem[]
+}
+
+model SaleItem {
+  id         String  @id @default(cuid())
+  sale       Sale    @relation(fields: [saleId], references: [id])
+  saleId     String
+  product    Product @relation(fields: [productId], references: [id])
+  productId  String
+  quantity   Int
+  unitCents  Int
+  lineCents  Int
+}
+
+model ClientSecret {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  client     Client   @relation(fields: [clientId], references: [id])
+  clientId   String
+  key        String
+  hashed     String
+  active     Boolean  @default(true)
+}
+
+model EmailLog {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  to         String
+  subject    String
+  body       String
+  status     String   @default("sent")
+}
+
+model WaLog {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  to         String
+  message    String
+  status     String   @default("sent")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+  userId     String?
+  action     String
+  entity     String?
+  entityId   String?
+  metadata   Json?
+}
+
+model Backup {
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  location   String
+  checksum   String
+}
+
